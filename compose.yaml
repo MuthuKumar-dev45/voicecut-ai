@@ -6,11 +6,11 @@ services:
       - "10000:10000"
     environment:
       VOICECUT_PASSWORD: ${VOICECUT_PASSWORD:?Set VOICECUT_PASSWORD in .env}
-    mem_limit: 2g
+    mem_limit: 3g
     cpus: 2
     read_only: true
     tmpfs:
-      - /tmp:size=128m,mode=1777
+      - /tmp:size=1280m,mode=1777
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true

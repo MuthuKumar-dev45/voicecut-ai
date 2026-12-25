@@ -108,7 +108,7 @@ def home():
             .replace("Local session", "Hosted session")
             .replace(
                 'id="bulk">',
-                'id="bulk"><p>Files are processed on the hosting server. Max 10 MiB and 60 seconds per file. Export up to 5 tracks and 120 seconds total.</p>',
+                'id="bulk"><p>Files are processed on the hosting server. Max 512 MiB and 30 minutes per file. Export up to 20 tracks and 60 minutes total. Video imports audio only.</p>',
             )
         )
     return send_file("index.html")
@@ -253,6 +253,11 @@ def export():
             )
     return z.getvalue(), 200, {"Content-Type": "application/zip"}
 
+
+if HOSTED:
+    import media
+
+    media.register(app, job, analyze)
 
 if __name__ == "__main__":
     app.run(port=5182)

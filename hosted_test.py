@@ -56,3 +56,37 @@ assert (
     == 413
 )
 print("Hosted checks passed")
+
+
+def media_post(path, body=b"1", **kwargs):
+    return client.post(
+        "/media/" + path, headers=headers, auth=auth, data=body, **kwargs
+    )
+
+
+token = media_post("start/input").text
+assert media_post(token + "/part?offset=0", long_audio).status_code == 200
+assert media_post(token + "/decode").json["samples"] == 62 * 48000
+assert media_post(token + "/process?i=2").status_code == 200
+assert media_post(token + "/close").status_code == 200
+token = media_post("start/export").text
+assert media_post(token + "/part?offset=0", bytes(20 * 9600)).status_code == 200
+import json, zipfile
+
+
+def finish(n):
+    return media_post(
+        token + "/finish",
+        json.dumps([["clip", 4800]] * n),
+        content_type="application/json",
+    )
+
+
+assert finish(21).status_code == 413
+batch = finish(20)
+with zipfile.ZipFile(io.BytesIO(batch.data)) as z:
+    assert len(z.namelist()) == 20
+    assert all(len(z.read(k)) >= 9600 for k in z.namelist())
+batch.close()
+assert media_post(token + "/close").status_code == 200
+print("Long import and 20-track export passed")
