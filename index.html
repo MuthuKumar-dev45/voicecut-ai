@@ -1,0 +1,1382 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/><title>Voicecut • Studio</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #101214;
+    color: #f4f6f7;
+    font:
+      15px "Segoe UI",
+      sans-serif;
+    --m: #76ffc2;
+    --b: #373d40;
+  }
+  header,
+  footer,
+  .row,
+  button,
+  label,
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header,
+  footer {
+    padding: 15px 2%;
+    border-bottom: 1px solid var(--b);
+    background: #141719;
+  }
+  b {
+    font-size: 17px;
+  }
+  strong {
+    font-size: 26px;
+    letter-spacing: -1px;
+  }
+  .grow {
+    flex: 1;
+  }
+  button,
+  select,
+  input[type="number"] {
+    font: inherit;
+    color: inherit;
+    background: #191d20;
+    border: 1px solid #52585c;
+    border-radius: 8px;
+    padding: 9px 15px;
+    cursor: pointer;
+  }
+  button:hover,
+  select:hover {
+    border-color: var(--m);
+    background: #253331;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .on,
+  .on:hover {
+    background: var(--m);
+    color: #081811;
+    border-color: transparent;
+    font-weight: 600;
+  }
+  svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    min-height: calc(100vh - 118px);
+  }
+  section,
+  aside {
+    padding: 22px 26px;
+    min-width: 0;
+  }
+  aside {
+    border-left: 1px solid var(--b);
+    background: #15181a;
+  }
+  h2 {
+    margin: 0 0 21px;
+    letter-spacing: -0.5px;
+  }
+  small,
+  p,
+  footer {
+    color: #b9c0c5;
+    font-size: 14px;
+  }
+  p {
+    line-height: 1.5;
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--b);
+    margin: 25px 0;
+  }
+  .bar {
+    padding: 6px;
+    border: 1px solid var(--b);
+    border-radius: 10px;
+    margin: 20px 0 10px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .bar button,
+  .flat {
+    background: none;
+    border-color: transparent;
+    padding: 7px 10px;
+  }
+  .bar button:hover,
+  .flat:hover {
+    background: #303735;
+  }
+  input {
+    accent-color: var(--m);
+    cursor: pointer;
+    max-width: 100%;
+  }
+  input[type="number"] {
+    width: 82px;
+    padding: 7px;
+  }
+  input[type="checkbox"] {
+    width: 19px;
+    height: 19px;
+  }
+  input[role="switch"] {
+    appearance: none;
+    border-radius: 20px;
+    background: #555;
+    width: 44px;
+    height: 24px;
+    padding: 3px;
+  }
+  input[role="switch"]:checked {
+    background: var(--m);
+  }
+  input[role="switch"]:before {
+    content: "";
+    display: block;
+    background: #101214;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+  }
+  input[role="switch"]:checked:before {
+    margin-left: 20px;
+  }
+  canvas {
+    width: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #wave {
+    height: clamp(210px, 32vh, 410px);
+  }
+  #mini {
+    height: 46px;
+    border: 1px solid #98baae;
+    border-radius: 7px;
+    margin-top: 15px;
+  }
+  .transport {
+    padding: 20px 0;
+    gap: 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  #play {
+    border-radius: 50%;
+    padding: 14px;
+  }
+  #play svg {
+    fill: currentColor;
+  }
+  .item {
+    border: 1px solid var(--b);
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin: 7px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .item button {
+    padding: 5px 10px;
+  }
+  .panel {
+    padding: 17px;
+    border: 1px solid #484e51;
+    border-radius: 12px;
+  }
+  .wide {
+    width: 100%;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  label {
+    margin: 14px 0;
+    justify-content: space-between;
+  }
+  footer {
+    border-top: 1px solid var(--b);
+    padding: 12px 2%;
+  }
+  #files {
+    max-width: 38vw;
+    text-overflow: ellipsis;
+  }
+  #list {
+    max-height: 260px;
+    overflow: auto;
+  }
+  dialog {
+    background: #181c1f;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 14px;
+    width: 370px;
+    padding: 24px;
+  }
+  dialog::backdrop {
+    background: #000a;
+  }
+  .green {
+    color: var(--m);
+  }
+  .logo {
+    width: 37px;
+    height: 37px;
+    color: var(--m);
+  }
+  #status {
+    overflow-wrap: anywhere;
+  }
+  #err {
+    color: #ffb485;
+  }
+  #name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 38vw;
+    display: block;
+  }
+  @media (max-width: 1000px) {
+    main {
+      display: block;
+    }
+    header,
+    .row {
+      flex-wrap: wrap;
+    }
+    aside {
+      border: 0;
+    }
+    section,
+    aside {
+      padding: 15px;
+    }
+    #files {
+      max-width: 75vw;
+    }
+    #name {
+      max-width: 85vw;
+    }
+    .transport input {
+      width: 70px;
+    }
+    header strong {
+      font-size: 21px;
+    }
+    button {
+      padding: 8px;
+    }
+    .transport {
+      gap: 3px;
+    }
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+  dialog {
+    width: min(465px, 94vw);
+    color-scheme: dark;
+    box-shadow: 0 20px 80px #0009;
+  }
+  dialog::backdrop {
+    backdrop-filter: blur(5px);
+  }
+  dialog select {
+    max-width: 100%;
+  }
+  #drop {
+    border: 1px dashed #60bc99;
+    padding: 22px;
+    background: #152722;
+    color: var(--m);
+    justify-content: center;
+    width: 100%;
+  }
+  #pending {
+    max-height: 32vh;
+    overflow: auto;
+  }
+  #pending span,
+  #progressText {
+    overflow-wrap: anywhere;
+  }
+  #pending button {
+    padding: 4px 9px;
+  }
+  .spin {
+    display: inline-block;
+    width: 19px;
+    height: 19px;
+    border-radius: 100%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: turn 0.75s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--m);
+  }
+  #resultTrack,
+  #seek {
+    width: 100%;
+  }
+  #resultTime {
+    font-variant-numeric: tabular-nums;
+  }
+  #listen {
+    border-radius: 50%;
+    padding: 13px;
+  }
+  #queueNote {
+    font-size: 13px;
+    color: var(--m);
+    overflow-wrap: anywhere;
+  }
+</style>
+<header>
+  <svg
+    class="logo"
+    viewBox="0 0 36 36"
+    stroke="currentColor"
+    stroke-width="3.6"
+    stroke-linecap="round"
+  >
+    <path d="M3 16v5M9 10v16M15 3v30M21 8v19M27 13v10M33 16v4" /></svg
+  ><strong>Voicecut</strong>　<select
+    id="files"
+    aria-label="Track queue"
+  ></select>
+  <div class="grow"></div>
+  <button id="upload" data-i="upload">Bulk Upload</button
+  ><input
+    hidden
+    multiple
+    type="file"
+    accept="audio/*,video/*,.m4a,.mkv"
+    id="pick"
+  /><button class="on" id="exportBtn" data-i="export">Export</button>
+</header>
+<div
+  id="queueNote"
+  role="status"
+  hidden
+  style="padding: 10px 2%; background: #152722"
+></div>
+<dialog id="bulk">
+  <h2>Bulk Upload</h2>
+  <button id="drop" data-i="upload">Choose audio or video files</button>
+  <p>
+    Drop files here, use Ctrl or Shift to select several, or choose more files
+    in separate steps.
+  </p>
+  <div id="pending"></div>
+  <p id="total"></p>
+  <div class="row">
+    <button id="discard">Cancel</button
+    ><button id="addAll" class="on grow" disabled>Upload files</button>
+  </div>
+</dialog>
+<dialog id="working">
+  <h2 class="row"><span class="spin green"></span><span id="job"></span></h2>
+  <p id="progressText" role="status"></p>
+  <progress id="meter"></progress>
+</dialog>
+<dialog id="result">
+  <h2><span class="green">✓</span> Ready to review</h2>
+  <p id="summary"></p>
+  <select id="resultTrack" aria-label="Preview track"></select>
+  <div class="panel row" style="margin: 18px 0">
+    <button class="on" id="listen" aria-label="Play or pause preview"></button>
+    <div class="grow">
+      <input
+        type="range"
+        id="seek"
+        min="0"
+        value="0"
+        aria-label="Seek preview"
+      /><small id="resultTime"></small>
+    </div>
+  </div>
+  <div class="row">
+    <button id="continueEdit">Continue Editing</button
+    ><button class="on grow" id="goExport" data-i="export">Export</button>
+  </div>
+</dialog>
+<main>
+  <section>
+    <div class="row">
+      <span data-i="file"></span>
+      <div class="grow">
+        <b id="name">Voice studio</b><small>48 kHz　•　Mono</small>
+      </div>
+      <div class="row" style="gap: 0">
+        <button id="original">Original</button
+        ><button class="on" id="enhanced">Enhanced</button>
+      </div>
+    </div>
+    <div class="bar">
+      <button
+        id="pointer"
+        data-i="cursor"
+        style="color: var(--m); border-color: var(--m)"
+        title="Clear selection"
+      ></button
+      ><button id="split" data-i="cut">Split</button
+      ><button id="del" data-i="trash">Delete</button
+      ><button id="trim" data-i="trim">Trim</button
+      ><button id="undo" data-i="undo" title="Undo"></button
+      ><button id="redo" data-i="redo" title="Redo"></button>
+      <div class="grow"></div>
+      <span data-i="minus"></span
+      ><input
+        aria-label="Zoom"
+        type="range"
+        id="zoom"
+        min="1"
+        max="30"
+        value="1"
+        style="width: 95px"
+      /><span data-i="plus"></span>
+    </div>
+    <canvas id="wave"></canvas><canvas id="mini"></canvas>
+    <div class="row transport">
+      <button class="flat" id="back" data-i="back" title="Start"></button
+      ><button class="on" id="play" title="Play"></button
+      ><button class="flat" id="next" data-i="next" title="End"></button>　<span
+        id="time"
+      ></span>
+      <div class="grow"></div>
+      <span data-i="vol"></span
+      ><input type="range" id="vol" aria-label="Volume" value="100" /><span
+        id="pct"
+        >100%</span
+      >
+    </div>
+    <small id="hint"
+      >Drag to select audio · Click to seek · Space to play</small
+    >
+    <hr />
+    <div class="row">
+      <h2 style="margin: 0" class="grow">Detected pauses</h2>
+      <button id="review">Review short sounds</button>
+    </div>
+    <p id="info"></p>
+    <div id="list"></div>
+  </section>
+  <aside>
+    <h2>Voice tools</h2>
+    <div class="panel">
+      <div class="row">
+        <span data-i="noise"></span><b class="grow">Noise reduction</b
+        ><input
+          type="checkbox"
+          role="switch"
+          id="nr"
+          checked
+          aria-label="Noise reduction"
+        />
+      </div>
+      <label>Strength <span id="str">85%</span></label
+      ><small>Studio · DPDFNet 48 kHz</small
+      ><input
+        style="width: 100%"
+        type="range"
+        id="mix"
+        value="85"
+        aria-label="Strength"
+      />
+    </div>
+    <hr />
+    <div class="row"><span data-i="cut"></span><b>Auto Join</b></div>
+    <p>Shorten long pauses in your recording.</p>
+    <label
+      >Find pauses over
+      <span
+        ><input
+          id="gap"
+          type="number"
+          min=".3"
+          max="20"
+          step=".1"
+          value="0.8"
+        />
+        s</span
+      ></label
+    >
+    <label
+      >Keep silence
+      <span
+        ><input
+          id="keep"
+          type="number"
+          min=".02"
+          max="5"
+          step=".01"
+          value="0.04"
+        />
+        s</span
+      ></label
+    ><label
+      >Trim quiet start &amp; end<input type="checkbox" id="edges" checked
+    /></label>
+    <label>Skip likely retakes<input type="checkbox" id="retake" /></label>
+    <div id="matches"></div>
+    <p id="count"></p>
+    <div class="row">
+      <button id="preview" data-i="play">Preview</button
+      ><button class="on grow" id="join">Apply Auto Join</button>
+    </div>
+    <hr />
+    <div class="row"><span data-i="layers"></span><b>Batch automation</b></div>
+    <p id="status">Loading sample…</p>
+    <div id="err"></div>
+    <label>Reduce noise<input type="checkbox" id="bn" checked /></label
+    ><label>Auto Join<input type="checkbox" id="bj" checked /></label>
+    <button class="on wide" id="batch" data-i="play">Process all files</button>
+    <p>
+      Manual cuts are preserved. Export all tracks as a ZIP after processing.
+    </p>
+  </aside>
+</main>
+<footer>
+  <span class="green">●</span> Local session · Export before closing
+  <div class="grow"></div>
+  Audio output only
+</footer>
+<dialog id="dlg">
+  <h2>Export audio</h2>
+  <label
+    >Format<select id="fmt">
+      <option>WAV</option>
+      <option>MP3</option>
+    </select></label
+  ><label
+    >Tracks<select id="scope">
+      <option>Current</option>
+      <option>All files</option>
+      <option>Combine in order</option>
+    </select></label
+  >
+  <p>
+    Exports edited audio with your noise reduction settings. Video is excluded.
+  </p>
+  <div class="row">
+    <button id="cancel">Cancel</button
+    ><button class="on" id="download">Download</button>
+  </div>
+</dialog>
+<script type="module">
+  const $ = (id) => document.getElementById(id),
+    paths = {
+      upload: "M4 15V21H20V15M12 16V3M6 9L12 3L18 9",
+      export: "M4 15V21H20V15M12 3V16M6 10L12 16L18 10",
+      file: "M5 3H14L20 9V21H5ZM14 3V9H20M9 15H10L12 12V18L14 15H16",
+      cursor: "M4 3L10 21L13 13L21 10Z",
+      cut: "M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6M9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18M8 8L21 21M8 16L21 3",
+      trash: "M3 6H21M9 3H15M6 6L7 21H17L18 6M10 10V17M14 10V17",
+      trim: "M7 3H3V21H7M17 3H21V21H17M7 12H17M10 9L7 12L10 15M14 9L17 12L14 15",
+      undo: "M4 5V12H11M4 12Q19 -1 21 18",
+      redo: "M20 5V12H13M20 12Q5 -1 3 18",
+      minus: "M4 12H20",
+      plus: "M4 12H20M12 4V20",
+      play: "M6 3L21 12L6 21Z",
+      pause: "M6 4H10V20H6ZM15 4H19V20H15Z",
+      back: "M5 5V19M19 5L8 12L19 19Z",
+      next: "M19 5V19M5 5L16 12L5 19Z",
+      vol: "M3 9H7L13 4V20L7 15H3ZM17 8Q21 12 17 16M20 5Q26 12 20 19",
+      noise: "M3 10V14M8 4V20M13 7V17M18 3V21M22 10V14",
+      layers: "M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17",
+    };
+  const icon = (k) =>
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+    paths[k] +
+    '"/></svg>';
+  document
+    .querySelectorAll("[data-i]")
+    .forEach((e) => e.insertAdjacentHTML("afterbegin", icon(e.dataset.i)));
+  const R = 48000,
+    tracks = [],
+    ctx = new AudioContext(),
+    gain = ctx.createGain();
+  gain.connect(ctx.destination);
+  let t,
+    pos = 0,
+    sel = null,
+    source,
+    start,
+    end,
+    orig = false,
+    review = false,
+    busy = false,
+    queue = [],
+    view = 0,
+    width,
+    drag,
+    peaks;
+  const length = (a) => a.reduce((s, [x, y]) => s + y - x, 0),
+    dur = () => (t ? length(t.a) : 0),
+    stamp = (x) =>
+      Math.floor(x / R / 60) + ":" + ((x / R) % 60).toFixed(3).padStart(6, "0");
+  function slice(a, l, h) {
+    let o = [],
+      i = 0;
+    for (let [x, y] of a) {
+      let b = Math.max(x, x + l - i),
+        c = Math.min(y, x + h - i);
+      if (c > b) o.push([b, c]);
+      i += y - x;
+    }
+    return o;
+  }
+  function render(q, a = q.a, m = q.m) {
+    m = 1 - (1 - m) ** 2;
+    let z = new Float32Array(length(a)),
+      j = 0;
+    for (let [x, y] of a) {
+      for (let i = x; i < y; i++) z[j++] = q.raw[i] * (1 - m) + q.clean[i] * m;
+    }
+    let k = 0;
+    for (let i = 1; i < a.length; i++) {
+      k += a[i - 1][1] - a[i - 1][0];
+      if (a[i - 1][1] != a[i][0])
+        for (let n = 0; n < 192 && n < k && k + n < z.length; n++) {
+          z[k + n] *= n / 192;
+          z[k - 1 - n] *= n / 192;
+        }
+    }
+    return z;
+  }
+  function stop() {
+    if (source) {
+      source.onended = null;
+      source.stop();
+      source = null;
+    }
+    $("play").innerHTML = icon("play");
+  }
+  function play(a = t.a, l = 0, h = length(a)) {
+    stop();
+    ctx.resume();
+    if (h <= l) return;
+    let z = render(t, a, orig ? 0 : t.m),
+      buf = ctx.createBuffer(1, z.length, R);
+    buf.copyToChannel(z, 0);
+    source = ctx.createBufferSource();
+    source.buffer = buf;
+    source.connect(gain);
+    start = ctx.currentTime - l / R;
+    end = h;
+    source.start(0, l / R, (h - l) / R);
+    $("play").innerHTML = icon("pause");
+    source.onended = () => {
+      pos = Math.min(h, dur());
+      stop();
+      draw();
+      if ($("result").open) resultClock();
+    };
+  }
+  function tick() {
+    if ($("result").open && source) {
+      $("seek").value = pos;
+      $("resultTime").textContent = stamp(pos) + " / " + stamp(dur());
+    }
+    if (source) {
+      pos = Math.min(end, Math.round((ctx.currentTime - start) * R));
+      if (pos > view + width) view = Math.min(dur() - width, pos);
+      draw(false);
+    }
+    requestAnimationFrame(tick);
+  }
+  function build() {
+    let z = render(t, t.a, orig ? 0 : t.m);
+    peaks = new Float32Array(Math.ceil(z.length / 128));
+    for (let i = 0; i < z.length; i++)
+      peaks[i >> 7] = Math.max(peaks[i >> 7], Math.abs(z[i]));
+  }
+  function draw(full = true) {
+    if (!t) return;
+    width = Math.max(1, Math.round(dur() / +$("zoom").value));
+    view = Math.max(0, Math.min(view, dur() - width));
+    $("time").textContent = stamp(pos) + " / " + stamp(dur());
+    for (let id of full ? ["wave", "mini"] : ["wave"]) {
+      let c = $(id),
+        w = c.clientWidth,
+        h = c.clientHeight,
+        sm = id == "mini",
+        y = sm ? 0 : 34,
+        d = sm ? dur() : width,
+        v = sm ? 0 : view,
+        X = (n) => ((n - v) * w) / d;
+      c.width = w * 2;
+      c.height = h * 2;
+      let g = c.getContext("2d");
+      g.scale(2, 2);
+      g.fillStyle = "#0c1414";
+      g.fillRect(0, y, w, h - y);
+      g.strokeStyle = "#394546";
+      g.strokeRect(0.5, y, w - 1, h - y - 1);
+      if (!sm) {
+        g.font = "12px Segoe UI";
+        g.fillStyle = "#ddd";
+        let step =
+          [
+            0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 15, 30, 60, 120, 300, 600, 1800,
+            3600,
+          ].find((n) => (n * R * w) / d > 72) || 3600;
+        for (
+          let i = Math.ceil((v / R / step) * 4);
+          (i * step * R) / 4 <= v + d;
+          i++
+        ) {
+          let x = X((i * step * R) / 4);
+          g.fillRect(x, y - 3, 1, i % 4 ? 4 : 12);
+          if (!(i % 4))
+            g.fillText(
+              stamp((i * step * R) / 4).slice(0, step < 1 ? -2 : -4),
+              Math.max(1, Math.min(w - 40, x - 12)),
+              15,
+            );
+        }
+        let k = 0;
+        for (let [a, b] of t.a) {
+          k += b - a;
+          g.fillStyle = "#8da0b6";
+          g.fillRect(X(k), y, 1, h - y);
+        }
+      }
+      g.fillStyle = "#74fac0";
+      for (let x = 0; x < w; x++) {
+        let p = 0;
+        for (
+          let i = Math.floor((v + (x * d) / w) / 128);
+          i < Math.ceil((v + ((x + 1) * d) / w) / 128);
+          i++
+        )
+          p = Math.max(p, peaks[i] || 0);
+        let r = Math.max(0.6, Math.min(0.47, p ** 0.72 * 0.7) * (h - y));
+        g.fillRect(x, (h + y) / 2 - r, 1, 2 * r);
+      }
+      let s = sm ? [view, view + width] : sel;
+      if (s) {
+        g.fillStyle = sm ? "#baffdf18" : "#c6a3ff55";
+        g.fillRect(X(s[0]), y, X(s[1]) - X(s[0]), h - y);
+        g.fillStyle = sm ? "#adffde" : "#d6baff";
+        for (let i of s) g.fillRect(X(i), y, 3, h - y);
+      }
+      g.fillStyle = "#ffc236";
+      g.fillRect(X(pos), y, 2, h - y);
+      if (!sm) {
+        g.beginPath();
+        g.moveTo(X(pos) - 8, y - 9);
+        g.lineTo(X(pos) + 9, y - 9);
+        g.lineTo(X(pos) + 1, y + 4);
+        g.fill();
+      }
+    }
+  }
+  function detect(q) {
+    let speech = [],
+      offset = 0;
+    for (let [x, y] of q.a) {
+      for (let [l, h] of q.spans) {
+        let a = Math.max(l, x) - x + offset,
+          b = Math.min(h, y) - x + offset;
+        if (b <= a) continue;
+        if (speech.length && a - speech.at(-1)[1] < R * 0.15)
+          speech.at(-1)[1] = b;
+        else speech.push([a, b]);
+      }
+      offset += y - x;
+    }
+    let pauses = [],
+      sounds = [];
+    speech.forEach(([a, b], i) => {
+      if (i && a - speech[i - 1][1] >= R * Math.max(0.3, +$("gap").value))
+        pauses.push([speech[i - 1][1], a]);
+      if (b - a < R * 0.85) sounds.push([a, b]);
+    });
+    let retries = speech.filter(([a, b]) =>
+      q.retries.some(
+        ([x, y]) =>
+          Math.abs(keyAt(q, a) - x) < 480 && Math.abs(keyAt(q, b) - y) < 480,
+      ),
+    );
+    return { pauses, sounds, speech, retries };
+  }
+  function keyAt(q, n) {
+    for (let [x, y] of q.a) {
+      if (n <= y - x) return x + n;
+      n -= y - x;
+    }
+    return n;
+  }
+  function joined(q) {
+    const { speech, retries } = detect(q);
+    const n = Math.round((R * Math.max(0.02, +$("keep").value)) / 2);
+    let clips = speech.filter(
+      (r) => !$("retake").checked || !retries.includes(r),
+    );
+    if (!clips.length) return q.a;
+    let start = $("edges").checked ? Math.max(0, clips[0][0] - n) : 0;
+    let stop = $("edges").checked
+      ? Math.min(length(q.a), clips.at(-1)[1] + n)
+      : length(q.a);
+    let result = [];
+    for (let i = 1; i < clips.length; i++) {
+      let x = clips[i - 1][1],
+        y = clips[i][0];
+      if (
+        y - x > 2 * n &&
+        y - x >= R * Math.max(0.3, +$("gap").value) &&
+        !q.skip.has(keyAt(q, x))
+      ) {
+        result.push(...slice(q.a, start, x + n));
+        start = y - n;
+      }
+    }
+    result.push(...slice(q.a, start, stop));
+    return result;
+  }
+  function rows() {
+    if (!t) return;
+    let { pauses, sounds, retries } = detect(t),
+      arr = review ? sounds : pauses;
+    $("matches").replaceChildren();
+    for (let [a, b] of retries) {
+      let btn = document.createElement("button");
+      btn.className = "wide";
+      btn.innerHTML = icon("play") + " Check retake · " + stamp(a);
+      btn.onclick = () =>
+        play(t.a, Math.max(0, a - R * 0.08), Math.min(dur(), b + R * 0.12));
+      $("matches").append(btn);
+    }
+    $("count").textContent = pauses.length + " pauses found";
+    $("review").textContent = review ? "Show pauses" : "Review short sounds";
+    $(
+      "list",
+    ).previousElementSibling.previousElementSibling.firstElementChild.textContent =
+      review ? "Short speech clips" : "Detected pauses";
+    $("info").textContent = review
+      ? "Listen before deleting. Short words may be important."
+      : "Keep individual pauses or shorten them with Auto Join.";
+    $("list").replaceChildren();
+    if (!arr.length) $("list").textContent = "No matches at these settings.";
+    arr.forEach(([a, b], i) => {
+      let e = document.createElement("div");
+      e.className = "row item";
+      e.innerHTML =
+        "<small>" +
+        (i + 1) +
+        "</small><span class=grow>" +
+        stamp(a) +
+        " – " +
+        stamp(b) +
+        "</span><small>" +
+        ((b - a) / R).toFixed(2) +
+        " s</small><button class=flat>" +
+        icon("play") +
+        "</button><button>Select</button><button>" +
+        (review ? "Delete" : t.skip.has(keyAt(t, a)) ? "Keep ✓" : "Shorten ✓") +
+        "</button>";
+      let [p, s, k] = e.querySelectorAll("button");
+      p.onclick = () =>
+        play(t.a, Math.max(0, a - R * 0.4), Math.min(dur(), b + R * 0.4));
+      s.onclick = () => {
+        stop();
+        sel = [a, b];
+        pos = a;
+        view = Math.max(0, a - width / 4);
+        draw();
+      };
+      k.onclick = () => {
+        if (review) {
+          s.click();
+          $("del").click();
+        } else {
+          if (t.skip.has(keyAt(t, a))) t.skip.delete(keyAt(t, a));
+          else t.skip.add(keyAt(t, a));
+          rows();
+        }
+      };
+      $("list").append(e);
+    });
+  }
+  function refresh() {
+    stop();
+    sel = null;
+    pos = Math.min(pos, dur());
+    $("name").textContent = t.name;
+    $("nr").checked = t.m > 0;
+    $("mix").value = t.str;
+    $("str").textContent = t.str + "%";
+    $("undo").disabled = !t.prev.length;
+    $("redo").disabled = !t.next.length;
+    $("original").className = orig ? "on" : "";
+    $("enhanced").className = orig ? "" : "on";
+    build();
+    draw();
+    rows();
+  }
+  const snap = (q) => ({ a: q.a, m: q.m, str: q.str, skip: q.skip });
+  function edit(q, a, m = q.m, str = q.str) {
+    if (!a.length) return;
+    q.prev.push(snap(q));
+    q.next = [];
+    q.skip = new Set(q.skip);
+    Object.assign(q, { a, m, str });
+    if (q === t) refresh();
+  }
+  function choose(i) {
+    t = tracks[i];
+    $("files").selectedIndex = i;
+    pos = view = 0;
+    orig = review = false;
+    $("zoom").value = 1;
+    refresh();
+  }
+  $("files").onchange = (e) => choose(e.target.selectedIndex);
+  async function load(files) {
+    queue.push(...files);
+    if (busy) return;
+    busy = true;
+    $("join").disabled = true;
+    $("batch").disabled = true;
+    $("err").textContent = "";
+    while (queue.length) {
+      let f = queue.shift();
+      $("queueNote").hidden = false;
+      $("queueNote").textContent = $("status").textContent =
+        "Analyzing " +
+        (f?.name || "sample") +
+        " · " +
+        queue.length +
+        " waiting";
+      try {
+        let res = await fetch("/load" + (f ? "" : "?demo=1"), {
+          method: "POST",
+          body: f || null,
+        });
+        if (!res.ok) throw Error();
+        let data = await res.arrayBuffer(),
+          n = new DataView(data).getUint32(0, true),
+          a = new Float32Array(data.slice(n + 4)),
+          l = a.length / 2;
+        if (!l) throw Error();
+        if (!f && queue.length) continue;
+        if (f && tracks[0]?.demo) {
+          tracks.length = 0;
+          $("files").replaceChildren();
+        }
+        let meta = JSON.parse(new TextDecoder().decode(data.slice(4, n + 4)));
+        let samples = (arr) => arr.map((r) => r.map((x) => Math.round(x * R)));
+        let q = {
+          retries: samples(meta.retries),
+          name: f?.name || "Studio_take.wav · Demo",
+          demo: !f,
+          raw: a.subarray(0, l),
+          clean: a.subarray(l),
+          a: [[0, l]],
+          spans: samples(meta.spans),
+          m: 0.85,
+          str: 85,
+          prev: [],
+          next: [],
+          skip: new Set(),
+        };
+        tracks.push(q);
+        $("files").add(new Option(tracks.length + " · " + q.name));
+        if (tracks.length === 1) choose(0);
+      } catch (e) {
+        console.error(e);
+        $("err").textContent +=
+          " Could not read " + (f?.name || "sample") + ".";
+      }
+    }
+    $("queueNote").hidden = true;
+    busy = false;
+    $("join").disabled = false;
+    $("batch").disabled = false;
+    $("status").textContent =
+      tracks.length +
+      (tracks.length === 1 ? " file" : " files") +
+      " ready · Select a track above";
+  }
+
+  let staged = [];
+  function stage(files) {
+    stop();
+    if (!$("bulk").open) {
+      staged = [];
+      $("bulk").showModal();
+    }
+    staged.push(...files);
+    $("pending").replaceChildren();
+    staged.forEach((f, i) => {
+      let row = document.createElement("div"),
+        name = document.createElement("span"),
+        remove = document.createElement("button");
+      row.className = "row item";
+      name.className = "grow";
+      name.textContent = f.name;
+      remove.textContent = "×";
+      remove.title = "Remove " + f.name;
+      remove.onclick = () => {
+        staged.splice(i, 1);
+        stage([]);
+      };
+      row.append(name, remove);
+      $("pending").append(row);
+    });
+    $("total").textContent =
+      staged.length +
+      " selected · " +
+      (staged.reduce((n, f) => n + f.size, 0) / 1048576).toFixed(1) +
+      " MB";
+    $("addAll").disabled = !staged.length;
+    $("addAll").textContent =
+      "Upload " + staged.length + (staged.length === 1 ? " file" : " files");
+  }
+  $("upload").onclick = () => stage([]);
+  $("drop").onclick = () => $("pick").click();
+  $("pick").onchange = (e) => {
+    stage([...e.target.files]);
+    e.target.value = "";
+  };
+  $("discard").onclick = () => $("bulk").close();
+  $("addAll").onclick = () => {
+    $("bulk").close();
+    load(staged);
+    staged = [];
+  };
+  window.ondragover = (e) => e.preventDefault();
+  window.ondrop = (e) => {
+    e.preventDefault();
+    if (!document.querySelector("dialog[open]:not(#bulk)"))
+      stage([...e.dataTransfer.files]);
+  };
+  const at = (e) =>
+    Math.min(
+      dur(),
+      Math.max(
+        0,
+        Math.round(view + (width * e.offsetX) / $("wave").clientWidth),
+      ),
+    );
+  $("wave").onpointerdown = (e) => {
+    if (!t) return;
+    stop();
+    e.target.setPointerCapture(e.pointerId);
+    drag = pos = at(e);
+    sel = null;
+    draw();
+  };
+  $("wave").onpointermove = (e) => {
+    if (drag == null) return;
+    let x = at(e);
+    sel =
+      Math.abs(x - drag) > 240 ? [Math.min(x, drag), Math.max(x, drag)] : null;
+    draw();
+  };
+  $("wave").onpointerup = $("wave").onpointercancel = () => (drag = null);
+  $("wave").ondblclick = (e) => {
+    let a = 0;
+    for (let [x, y] of t.a) {
+      let b = a + y - x;
+      if (at(e) < b) {
+        sel = [a, b];
+        pos = a;
+        draw();
+        break;
+      }
+      a = b;
+    }
+  };
+  $("mini").onclick = (e) => {
+    stop();
+    pos = Math.round((dur() * e.offsetX) / e.target.clientWidth);
+    view = pos - width / 2;
+    sel = null;
+    draw();
+  };
+  $("zoom").oninput = () => {
+    view = pos - dur() / +$("zoom").value / 2;
+    draw();
+  };
+  $("pointer").onclick = () => {
+    sel = null;
+    draw();
+  };
+  $("play").onclick = () => {
+    if (!t) return;
+    if (source) return stop();
+    play(t.a, sel?.[0] ?? (pos >= dur() - 1 ? 0 : pos), sel?.[1] ?? dur());
+  };
+  $("back").onclick = () => {
+    stop();
+    view = pos = 0;
+    sel = null;
+    draw();
+  };
+  $("next").onclick = () => {
+    stop();
+    pos = dur();
+    view = pos - width;
+    sel = null;
+    draw();
+  };
+  $("vol").oninput = (e) => {
+    gain.gain.value = e.target.value / 100;
+    $("pct").textContent = e.target.value + "%";
+  };
+  $("split").onclick = () => {
+    if (!t) return;
+    let [a, b] = sel || [pos, pos];
+    edit(t, [
+      ...slice(t.a, 0, a),
+      ...slice(t.a, a, b),
+      ...slice(t.a, b, dur()),
+    ]);
+    $("hint").textContent = "Double-click a split clip to select it.";
+  };
+  for (let k of ["del", "trim"])
+    $(k).onclick = () => {
+      if (!sel)
+        return ($("hint").textContent =
+          "Drag on the waveform to select a range first.");
+      let [a, b] = sel;
+      pos = k == "trim" ? 0 : a;
+      edit(
+        t,
+        k == "trim"
+          ? slice(t.a, a, b)
+          : [...slice(t.a, 0, a), ...slice(t.a, b, dur())],
+      );
+    };
+  for (let [k, a, b] of [
+    ["undo", "prev", "next"],
+    ["redo", "next", "prev"],
+  ])
+    $(k).onclick = () => {
+      if (!t?.[a].length) return;
+      t[b].push(snap(t));
+      Object.assign(t, t[a].pop());
+      refresh();
+    };
+  for (let k of ["original", "enhanced"])
+    $(k).onclick = () => {
+      let active = !!source;
+      orig = k == "original";
+      build();
+      draw();
+      $("original").className = orig ? "on" : "";
+      $("enhanced").className = orig ? "" : "on";
+      if (active) play(t.a, pos);
+    };
+  $("mix").oninput = (e) => ($("str").textContent = e.target.value + "%");
+  $("mix").onchange = $("nr").onchange = (e) => {
+    if (!t) return;
+    orig = false;
+    let s = +$("mix").value || (e.target.id == "nr" ? 85 : 0);
+    edit(t, t.a, e.target.id == "mix" || $("nr").checked ? s / 100 : 0, s);
+  };
+  $("gap").onchange = rows;
+  $("review").onclick = () => {
+    review = !review;
+    rows();
+  };
+  $("preview").onclick = () => {
+    if (!t) return;
+    let a = joined(t);
+    $("hint").textContent =
+      "Preview duration " + stamp(length(a)) + " · Space to stop";
+    play(a);
+  };
+
+  const paint = () => new Promise((resolve) => setTimeout(resolve, 35));
+  $("working").oncancel = (e) => e.preventDefault();
+  function resultClock() {
+    $("seek").value = pos;
+    $("resultTime").textContent = stamp(pos) + " / " + stamp(dur());
+    $("listen").innerHTML = icon(source ? "pause" : "play");
+  }
+  function switchResult() {
+    choose(+$("resultTrack").value);
+    $("seek").max = dur();
+    resultClock();
+  }
+  $("resultTrack").onchange = switchResult;
+  $("listen").onclick = () => {
+    if (source) stop();
+    else play(t.a, pos >= dur() ? 0 : pos);
+    resultClock();
+  };
+  $("seek").oninput = (e) => {
+    let playing = !!source;
+    stop();
+    pos = +e.target.value;
+    if (playing) play(t.a, pos);
+    resultClock();
+    draw();
+  };
+  $("result").onclose = () => {
+    stop();
+    draw();
+  };
+  $("continueEdit").onclick = () => $("result").close();
+  $("goExport").onclick = () => {
+    stop();
+    $("result").close();
+    $("dlg").showModal();
+  };
+  async function processFiles(batchMode) {
+    if (!t || busy) return;
+    stop();
+    orig = false;
+    let group = batchMode ? [...tracks] : [t],
+      m = +$("mix").value,
+      begin = performance.now(),
+      saved = 0;
+    $("job").textContent = batchMode
+      ? "Processing files"
+      : "Applying Auto Join";
+    $("meter").max = group.length;
+    $("meter").value = 0;
+    $("working").showModal();
+    try {
+      for (let [i, q] of group.entries()) {
+        $("progressText").textContent =
+          i + 1 + " of " + group.length + " · " + q.name;
+        await paint();
+        let a = !batchMode || $("bj").checked ? joined(q) : q.a;
+        saved += length(q.a) - length(a);
+        edit(
+          q,
+          a,
+          batchMode ? ($("bn").checked ? m / 100 : 0) : q.m,
+          batchMode ? m : q.str,
+        );
+        $("meter").value = i + 1;
+      }
+      await new Promise((r) =>
+        setTimeout(r, Math.max(80, 520 - (performance.now() - begin))),
+      );
+      $("status").textContent =
+        "Processed " +
+        group.length +
+        (group.length === 1 ? " file" : " files") +
+        " · Ready to export";
+      $("scope").selectedIndex = group.length > 1 ? 1 : 0;
+      $("resultTrack").replaceChildren(
+        ...group.map((q) => new Option(q.name, tracks.indexOf(q))),
+      );
+      $("resultTrack").value = tracks.indexOf(t);
+      $("summary").textContent =
+        group.length +
+        (group.length === 1 ? " file" : " files") +
+        " processed · " +
+        (saved / R).toFixed(2) +
+        " s removed";
+      switchResult();
+    } finally {
+      $("working").close();
+    }
+    $("result").showModal();
+  }
+  $("join").onclick = () => processFiles(false);
+  $("batch").onclick = () => processFiles(true);
+  $("exportBtn").onclick = () => {
+    if (t) {
+      stop();
+      $("dlg").showModal();
+    }
+  };
+  $("cancel").onclick = () => $("dlg").close();
+  $("download").onclick = async () => {
+    let fmt = $("fmt").value.toLowerCase(),
+      i = $("scope").selectedIndex,
+      all = i ? tracks : [t],
+      form = new FormData(),
+      name = (q) => q.name.split(" · ")[0].replace(/\.[^.]+$/, "") + "-edited";
+    $("download").disabled = true;
+    $("cancel").disabled = true;
+    $("dlg").oncancel = (e) => e.preventDefault();
+    $("download").innerHTML = "<span class=spin></span> Exporting…";
+    await paint();
+    try {
+      if (i === 2)
+        form.append("track", new Blob(all.map((q) => render(q))), "Voicecut");
+      else
+        for (let q of all) form.append("track", new Blob([render(q)]), name(q));
+      let res = await fetch("/export" + (fmt == "mp3" ? "?mp3=1" : ""), {
+        method: "POST",
+        body: form,
+      });
+      if (!res.ok) throw Error();
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(await res.blob());
+      a.download =
+        i == 1 && all.length > 1
+          ? "Voicecut.zip"
+          : (i == 2 ? "Voicecut" : name(t)) + "." + fmt;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      $("dlg").close();
+    } catch {
+      alert("Export failed. Try a smaller selection.");
+    } finally {
+      $("download").disabled = false;
+      $("download").textContent = "Download";
+      $("cancel").disabled = false;
+      $("dlg").oncancel = null;
+    }
+  };
+  window.onkeydown = (e) => {
+    if (
+      ["INPUT", "SELECT"].includes(e.target.tagName) ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    let k =
+      e.code == "Space"
+        ? "play"
+        : e.key == "Delete"
+          ? "del"
+          : e.ctrlKey && e.key == "z"
+            ? "undo"
+            : e.ctrlKey && e.key == "y"
+              ? "redo"
+              : null;
+    if (k) {
+      e.preventDefault();
+      $(k).click();
+    }
+  };
+  window.onresize = () => draw();
+  stop();
+  tick();
+  load([null]);
+</script>
