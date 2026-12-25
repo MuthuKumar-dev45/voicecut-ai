@@ -978,9 +978,10 @@
       try {
         let res = await fetch("/load" + (f ? "" : "?demo=1"), {
           method: "POST",
+          headers: { "X-Voicecut": "1" },
           body: f || null,
         });
-        if (!res.ok) throw Error();
+        checkResponse(res);
         let data = await res.arrayBuffer(),
           n = new DataView(data).getUint32(0, true),
           a = new Float32Array(data.slice(n + 4)),
@@ -1013,7 +1014,7 @@
       } catch (e) {
         console.error(e);
         $("err").textContent +=
-          " Could not read " + (f?.name || "sample") + ".";
+          " Could not read " + (f?.name || "sample") + ". " + e.message;
       }
     }
     $("queueNote").hidden = true;
@@ -1333,9 +1334,10 @@
         for (let q of all) form.append("track", new Blob([render(q)]), name(q));
       let res = await fetch("/export" + (fmt == "mp3" ? "?mp3=1" : ""), {
         method: "POST",
+        headers: { "X-Voicecut": "1" },
         body: form,
       });
-      if (!res.ok) throw Error();
+      checkResponse(res);
       let a = document.createElement("a");
       a.href = URL.createObjectURL(await res.blob());
       a.download =
@@ -1345,8 +1347,8 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       $("dlg").close();
-    } catch {
-      alert("Export failed. Try a smaller selection.");
+    } catch (e) {
+      alert("Export failed. " + e.message);
     } finally {
       $("download").disabled = false;
       $("download").textContent = "Download";
@@ -1354,6 +1356,17 @@
       $("dlg").oncancel = null;
     }
   };
+  function checkResponse(res) {
+    if (res.ok) return;
+    const reason = {
+      413: "Limit exceeded. Use up to 10 MiB and 60 seconds per upload, or 5 tracks and 120 seconds per export.",
+      429: "Server busy. Try again shortly.",
+      504: "Processing timed out. Try a shorter clip.",
+    };
+    throw new Error(
+      reason[res.status] || "Request failed (" + res.status + ").",
+    );
+  }
   window.onkeydown = (e) => {
     if (
       ["INPUT", "SELECT"].includes(e.target.tagName) ||

@@ -1,3 +1,23 @@
+import os
+import hmac
+import threading
+from pathlib import Path
+
+HOSTED = os.getenv("VOICECUT_HOSTED") == "1" or bool(
+    os.getenv("RENDER_EXTERNAL_HOSTNAME")
+)
+PASSWORD = os.getenv("VOICECUT_PASSWORD", "")
+if HOSTED and (
+    len(PASSWORD) < 20 or not PASSWORD.isascii() or not PASSWORD.isprintable()
+):
+    raise RuntimeError(
+        "Set VOICECUT_PASSWORD to at least 20 printable ASCII characters"
+    )
+UPLOAD = 10 * 1024**2
+SECONDS = 60
+EXPORT_SECONDS = 120
+TRACKS = 5
+job = threading.Lock()
 from flask import Flask, request, send_file, abort
 import studio
 import numpy as np, onnxruntime as ort, subprocess, tempfile, io, zipfile, re
@@ -8,16 +28,89 @@ opt.intra_op_num_threads = 1
 vad = ort.InferenceSession("vad.onnx", opt, providers=["CPUExecutionProvider"])
 
 
+if HOSTED:
+    app.config["MAX_CONTENT_LENGTH"] = EXPORT_SECONDS * 192000 + 65536
+
+
+@app.get("/healthz")
+def health():
+    return "ok"
+
+
 @app.before_request
 def guard():
-    if request.host != "127.0.0.1:5182" or request.headers.get(
-        "Sec-Fetch-Site", "none"
-    ) not in ("same-origin", "none"):
+    if request.endpoint == "health":
+        return
+    if HOSTED:
+        host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+        if host and request.host.split(":")[0] != host:
+            abort(403)
+        auth = request.authorization
+        if (
+            not auth
+            or auth.type != "basic"
+            or auth.username != "voicecut"
+            or not hmac.compare_digest(
+                (auth.password or "").encode(), PASSWORD.encode()
+            )
+        ):
+            return (
+                "Sign in to Voicecut",
+                401,
+                {"WWW-Authenticate": 'Basic realm="Voicecut"'},
+            )
+    elif request.host != "127.0.0.1:5182":
         abort(403)
+    if request.method == "POST":
+        if request.headers.get("Sec-Fetch-Site", "none") not in ("same-origin", "none"):
+            abort(403)
+        if HOSTED:
+            if request.headers.get("X-Voicecut") != "1":
+                abort(403)
+            if request.content_length is None:
+                abort(411)
+            if request.path == "/load" and request.content_length > UPLOAD:
+                abort(413)
+            if not job.acquire(blocking=False):
+                abort(429)
+            request.environ["voicecut.job"] = True
+
+
+@app.teardown_request
+def release(error):
+    if request.environ.pop("voicecut.job", False):
+        job.release()
+
+
+@app.after_request
+def protect(response):
+    response.headers.update(
+        {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+        }
+    )
+    return response
+
+
+@app.errorhandler(subprocess.TimeoutExpired)
+def timeout(error):
+    return "Processing timed out", 504
 
 
 @app.get("/")
 def home():
+    if HOSTED:
+        return (
+            Path("index.html")
+            .read_text(encoding="utf8")
+            .replace("Local session", "Hosted session")
+            .replace(
+                'id="bulk">',
+                'id="bulk"><p>Files are processed on the hosting server. Max 10 MiB and 60 seconds per file. Export up to 5 tracks and 120 seconds total.</p>',
+            )
+        )
     return send_file("index.html")
 
 
@@ -27,6 +120,7 @@ def ff(data, *args):
         input=data,
         stdout=subprocess.PIPE,
         check=True,
+        timeout=45 if HOSTED else None,
     ).stdout
 
 
@@ -61,12 +155,14 @@ pcm = ["-f", "f32le", "-ar", "48000", "-ac", "1"]
 def load():
     import json
 
+    payload = (
+        Path("sample.wav").read_bytes()
+        if request.args.get("demo")
+        else request.get_data()
+    )
     with tempfile.NamedTemporaryFile(delete=False) as f:
-        f.write(
-            open("sample.wav", "rb").read()
-            if request.args.get("demo")
-            else request.data
-        )
+        f.write(payload)
+    del payload
     try:
         raw = ff(
             b"",
@@ -77,6 +173,7 @@ def load():
             "-i",
             f.name,
             "-vn",
+            *(["-t", str(SECONDS + 1), "-threads", "1"] if HOSTED else []),
             *pcm
         )
     except subprocess.CalledProcessError:
@@ -86,6 +183,8 @@ def load():
 
         os.unlink(f.name)
     x = np.frombuffer(raw, "<f4")
+    if HOSTED and len(x) > SECONDS * 48000:
+        abort(413)
     if not len(x):
         abort(422)
     z = studio.denoise(np.pad(x, (0, 4800)))[: len(x)]
@@ -118,10 +217,21 @@ def export():
     fmt = "mp3" if request.args.get("mp3") else "wav"
     z = io.BytesIO()
     files = request.files.getlist("track")
+    if not files:
+        abort(400)
+    if HOSTED and len(files) > TRACKS:
+        abort(413)
+    remaining = EXPORT_SECONDS * 192000
     with zipfile.ZipFile(z, "w") as out:
         for i, f in enumerate(files):
+            samples = f.read()
+            remaining -= len(samples)
+            if HOSTED and remaining < 0:
+                abort(413)
+            if not samples or len(samples) % 4:
+                abort(400)
             data = ff(
-                f.read(),
+                samples,
                 *pcm,
                 "-i",
                 "pipe:0",
