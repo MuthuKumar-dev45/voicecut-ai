@@ -656,8 +656,11 @@
     m = 1 - (1 - m) ** 2;
     let z = new Float32Array(length(a)),
       j = 0;
+    const scale = q.level === undefined ? 1 : 1 / 32768;
+    const wet = scale * m * (q.level ?? 1),
+      dry = scale * (1 - m);
     for (let [x, y] of a) {
-      for (let i = x; i < y; i++) z[j++] = q.raw[i] * (1 - m) + q.clean[i] * m;
+      for (let i = x; i < y; i++) z[j++] = q.raw[i] * dry + q.clean[i] * wet;
     }
     let k = 0;
     for (let i = 1; i < a.length; i++) {
@@ -959,6 +962,190 @@
     refresh();
   }
   $("files").onchange = (e) => choose(e.target.selectedIndex);
+  const hosted = document
+    .querySelector("footer")
+    .textContent.includes("Hosted session");
+  const partBytes = 1048576;
+  async function transfer(kind, run) {
+    async function post(path, body, type = "application/octet-stream") {
+      const res = await fetch("/media/" + path, {
+        method: "POST",
+        headers: { "X-Voicecut": "1", "Content-Type": type },
+        body: body || "1",
+      });
+      checkResponse(res);
+      return res;
+    }
+    const token = await (await post("start/" + kind)).text();
+    async function action(path, ...args) {
+      for (let retry = 0; ; retry++) {
+        try {
+          return await post(token + "/" + path, ...args);
+        } catch (error) {
+          if (
+            retry >= 3 ||
+            !path.startsWith("part?") ||
+            !(error instanceof TypeError || /50[234]/.test(error.message))
+          )
+            throw error;
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * (retry + 1)),
+          );
+          const received = Number(await (await post(token + "/offset")).text());
+          const expected = Number(path.split("=")[1]);
+          if (received === expected + (args[0].size ?? args[0].byteLength))
+            return;
+          if (received !== expected) throw error;
+        }
+      }
+    }
+    const close = () => action("close").catch(() => {});
+    const leave = () =>
+      fetch("/media/" + token + "/close", {
+        method: "POST",
+        headers: { "X-Voicecut": "1" },
+        body: "1",
+        keepalive: true,
+      }).catch(() => {});
+    window.addEventListener("pagehide", leave);
+    try {
+      return await run(action);
+    } finally {
+      window.removeEventListener("pagehide", leave);
+      await close();
+    }
+  }
+  async function hostedLoad(f) {
+    if (f.size > 512 * 1024 ** 2) throw Error("Maximum upload is 512 MiB.");
+    return transfer("input", async (action) => {
+      for (let offset = 0; offset < f.size; offset += partBytes) {
+        $("queueNote").textContent =
+          "Uploading " +
+          f.name +
+          " · " +
+          Math.round((offset * 100) / f.size) +
+          "%";
+        await action(
+          "part?offset=" + offset,
+          f.slice(offset, offset + partBytes),
+        );
+      }
+      $("queueNote").textContent = "Decoding audio · " + f.name;
+      const { samples, window: step } = await (await action("decode")).json();
+      if (
+        tracks.reduce((s, q) => s + (q.demo ? 0 : q.raw.length), samples) >
+        3600 * R
+      )
+        throw Error(
+          "One hour of source audio per session. Export and reload first.",
+        );
+      const raw = new Int16Array(samples),
+        clean = new Int16Array(samples),
+        spans = [],
+        retries = [];
+      let energy = 0,
+        count = 0,
+        peak = 0;
+      for (let i = 0; i * step < samples; i++) {
+        $("queueNote").textContent =
+          "Cleaning " +
+          f.name +
+          " · " +
+          (i + 1) +
+          " / " +
+          Math.ceil(samples / step);
+        let buf = await (await action("process?i=" + i)).arrayBuffer();
+        let n = new DataView(buf).getUint32(0, true) + 4;
+        let meta = JSON.parse(new TextDecoder().decode(buf.slice(4, n)));
+        let half = n + (buf.byteLength - n) / 2;
+        raw.set(new Int16Array(buf.slice(n, half)), i * step);
+        clean.set(new Int16Array(buf.slice(half)), i * step);
+        for (let [a, b] of meta.spans) {
+          if (spans.length && a <= spans.at(-1)[1] + 0.15 * R)
+            spans.at(-1)[1] = Math.max(b, spans.at(-1)[1]);
+          else spans.push([a, b]);
+        }
+        retries.push(...meta.retries);
+        energy += meta.power;
+        count += meta.count;
+        peak = Math.max(peak, meta.peak);
+      }
+      const level = Math.min(
+        3,
+        0.095 / Math.max(0.000001, Math.sqrt(energy / Math.max(count, 1))),
+        0.96 / Math.max(0.000001, peak),
+      );
+      return { raw, clean, level, spans, retries };
+    });
+  }
+  async function hostedExport(all, combine, fmt, name) {
+    let total = all.reduce((s, q) => s + length(q.a), 0);
+    if (total > R * 3600 || all.length > 20)
+      throw Error("Select up to 20 tracks and 60 minutes.");
+    if (fmt === "wav" && (combine || all.length === 1)) {
+      const header = new DataView(new ArrayBuffer(44));
+      for (const [start, label] of [
+        [0, "RIFF"],
+        [8, "WAVEfmt "],
+        [36, "data"],
+      ])
+        for (let j = 0; j < label.length; j++)
+          header.setUint8(start + j, label.charCodeAt(j));
+      for (const [at, value] of [
+        [4, total * 2 + 36],
+        [16, 16],
+        [24, R],
+        [28, R * 2],
+        [40, total * 2],
+      ])
+        header.setUint32(at, value, true);
+      for (const [at, value] of [
+        [20, 1],
+        [22, 1],
+        [32, 2],
+        [34, 16],
+      ])
+        header.setUint16(at, value, true);
+      const pieces = [header];
+      for (const q of all) {
+        const z = render(q);
+        pieces.push(
+          new Blob([
+            Int16Array.from(z, (x) =>
+              Math.round(Math.max(-1, Math.min(1, x)) * 32767),
+            ),
+          ]),
+        );
+      }
+      return new Blob(pieces, { type: "audio/wav" });
+    }
+    return transfer("export", async (action) => {
+      let offset = 0,
+        manifest = [];
+      for (const q of all) {
+        manifest.push([name(q), length(q.a)]);
+        let z = render(q);
+        for (let i = 0; i < z.length; i += partBytes / 2) {
+          let part = new Int16Array(Math.min(z.length - i, partBytes / 2));
+          for (let j = 0; j < part.length; j++)
+            part[j] = Math.round(Math.max(-1, Math.min(1, z[i + j])) * 32767);
+          $("download").textContent =
+            "Sending " + Math.floor((offset * 50) / total) + "%";
+          await action("part?offset=" + offset, part);
+          offset += part.byteLength;
+        }
+      }
+      $("download").textContent = "Encoding…";
+      return (
+        await action(
+          "finish" + (fmt == "mp3" ? "?mp3=1" : ""),
+          JSON.stringify(combine ? [["Voicecut", total]] : manifest),
+          "application/json",
+        )
+      ).blob();
+    });
+  }
+
   async function load(files) {
     queue.push(...files);
     if (busy) return;
@@ -976,31 +1163,40 @@
         queue.length +
         " waiting";
       try {
-        let res = await fetch("/load" + (f ? "" : "?demo=1"), {
-          method: "POST",
-          body: f || null,
-        });
-        if (!res.ok) throw Error();
-        let data = await res.arrayBuffer(),
-          n = new DataView(data).getUint32(0, true),
-          a = new Float32Array(data.slice(n + 4)),
-          l = a.length / 2;
-        if (!l) throw Error();
-        if (!f && queue.length) continue;
+        let audio;
+        if (hosted && f) audio = await hostedLoad(f);
+        else {
+          let res = await fetch("/load" + (f ? "" : "?demo=1"), {
+            method: "POST",
+            headers: { "X-Voicecut": "1" },
+            body: f || null,
+          });
+          checkResponse(res);
+          let data = await res.arrayBuffer(),
+            n = new DataView(data).getUint32(0, true),
+            a = new Float32Array(data.slice(n + 4)),
+            l = a.length / 2;
+          if (!l) throw Error();
+          if (!f && queue.length) continue;
+          let meta = JSON.parse(new TextDecoder().decode(data.slice(4, n + 4)));
+          let samples = (arr) =>
+            arr.map((r) => r.map((x) => Math.round(x * R)));
+          audio = {
+            retries: samples(meta.retries),
+            raw: a.subarray(0, l),
+            clean: a.subarray(l),
+            spans: samples(meta.spans),
+          };
+        }
         if (f && tracks[0]?.demo) {
           tracks.length = 0;
           $("files").replaceChildren();
         }
-        let meta = JSON.parse(new TextDecoder().decode(data.slice(4, n + 4)));
-        let samples = (arr) => arr.map((r) => r.map((x) => Math.round(x * R)));
         let q = {
-          retries: samples(meta.retries),
+          ...audio,
           name: f?.name || "Studio_take.wav · Demo",
           demo: !f,
-          raw: a.subarray(0, l),
-          clean: a.subarray(l),
-          a: [[0, l]],
-          spans: samples(meta.spans),
+          a: [[0, audio.raw.length]],
           m: 0.85,
           str: 85,
           prev: [],
@@ -1013,7 +1209,7 @@
       } catch (e) {
         console.error(e);
         $("err").textContent +=
-          " Could not read " + (f?.name || "sample") + ".";
+          " Could not read " + (f?.name || "sample") + ". " + e.message;
       }
     }
     $("queueNote").hidden = true;
@@ -1309,6 +1505,7 @@
   $("join").onclick = () => processFiles(false);
   $("batch").onclick = () => processFiles(true);
   $("exportBtn").onclick = () => {
+    if (busy) return alert("Wait for uploads to finish.");
     if (t) {
       stop();
       $("dlg").showModal();
@@ -1327,17 +1524,24 @@
     $("download").innerHTML = "<span class=spin></span> Exporting…";
     await paint();
     try {
-      if (i === 2)
-        form.append("track", new Blob(all.map((q) => render(q))), "Voicecut");
-      else
-        for (let q of all) form.append("track", new Blob([render(q)]), name(q));
-      let res = await fetch("/export" + (fmt == "mp3" ? "?mp3=1" : ""), {
-        method: "POST",
-        body: form,
-      });
-      if (!res.ok) throw Error();
+      let output;
+      if (hosted) output = await hostedExport(all, i === 2, fmt, name);
+      else {
+        if (i === 2)
+          form.append("track", new Blob(all.map((q) => render(q))), "Voicecut");
+        else
+          for (let q of all)
+            form.append("track", new Blob([render(q)]), name(q));
+        let res = await fetch("/export" + (fmt == "mp3" ? "?mp3=1" : ""), {
+          method: "POST",
+          headers: { "X-Voicecut": "1" },
+          body: form,
+        });
+        checkResponse(res);
+        output = await res.blob();
+      }
       let a = document.createElement("a");
-      a.href = URL.createObjectURL(await res.blob());
+      a.href = URL.createObjectURL(output);
       a.download =
         i == 1 && all.length > 1
           ? "Voicecut.zip"
@@ -1345,8 +1549,8 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       $("dlg").close();
-    } catch {
-      alert("Export failed. Try a smaller selection.");
+    } catch (e) {
+      alert("Export failed. " + e.message);
     } finally {
       $("download").disabled = false;
       $("download").textContent = "Download";
@@ -1354,6 +1558,17 @@
       $("dlg").oncancel = null;
     }
   };
+  function checkResponse(res) {
+    if (res.ok) return;
+    const reason = {
+      413: "Limit exceeded. Use up to 512 MiB and 30 minutes per upload, or 20 tracks and 60 minutes per export.",
+      429: "Server busy. Try again shortly.",
+      504: "Processing timed out. Try a shorter clip.",
+    };
+    throw new Error(
+      reason[res.status] || "Request failed (" + res.status + ").",
+    );
+  }
   window.onkeydown = (e) => {
     if (
       ["INPUT", "SELECT"].includes(e.target.tagName) ||

@@ -1,0 +1,22 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "10000:10000"
+    environment:
+      VOICECUT_PASSWORD: ${VOICECUT_PASSWORD:?Set VOICECUT_PASSWORD in .env}
+    mem_limit: 3g
+    cpus: 2
+    read_only: true
+    tmpfs:
+      - /tmp:size=1280m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:10000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
