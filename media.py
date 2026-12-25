@@ -169,6 +169,8 @@ def register(app, lock, analyze):
             shutil.rmtree(folder)
             active = None
             return "ok"
+        if action == "offset":
+            return str(src.stat().st_size if src.exists() else 0)
         if action == "part":
             offset = src.stat().st_size if src.exists() else 0
             if request.args.get("offset", type=int) != offset or decoded.exists():

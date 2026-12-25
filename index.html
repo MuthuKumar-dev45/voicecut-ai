@@ -965,7 +965,7 @@
   const hosted = document
     .querySelector("footer")
     .textContent.includes("Hosted session");
-  const partBytes = 4194304;
+  const partBytes = 1048576;
   async function transfer(kind, run) {
     async function post(path, body, type = "application/octet-stream") {
       const res = await fetch("/media/" + path, {
@@ -977,7 +977,28 @@
       return res;
     }
     const token = await (await post("start/" + kind)).text();
-    const action = (path, ...args) => post(token + "/" + path, ...args);
+    async function action(path, ...args) {
+      for (let retry = 0; ; retry++) {
+        try {
+          return await post(token + "/" + path, ...args);
+        } catch (error) {
+          if (
+            retry >= 3 ||
+            !path.startsWith("part?") ||
+            !(error instanceof TypeError || /50[234]/.test(error.message))
+          )
+            throw error;
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * (retry + 1)),
+          );
+          const received = Number(await (await post(token + "/offset")).text());
+          const expected = Number(path.split("=")[1]);
+          if (received === expected + (args[0].size ?? args[0].byteLength))
+            return;
+          if (received !== expected) throw error;
+        }
+      }
+    }
     const close = () => action("close").catch(() => {});
     const leave = () =>
       fetch("/media/" + token + "/close", {
@@ -1061,6 +1082,43 @@
     let total = all.reduce((s, q) => s + length(q.a), 0);
     if (total > R * 3600 || all.length > 20)
       throw Error("Select up to 20 tracks and 60 minutes.");
+    if (fmt === "wav" && (combine || all.length === 1)) {
+      const header = new DataView(new ArrayBuffer(44));
+      for (const [start, label] of [
+        [0, "RIFF"],
+        [8, "WAVEfmt "],
+        [36, "data"],
+      ])
+        for (let j = 0; j < label.length; j++)
+          header.setUint8(start + j, label.charCodeAt(j));
+      for (const [at, value] of [
+        [4, total * 2 + 36],
+        [16, 16],
+        [24, R],
+        [28, R * 2],
+        [40, total * 2],
+      ])
+        header.setUint32(at, value, true);
+      for (const [at, value] of [
+        [20, 1],
+        [22, 1],
+        [32, 2],
+        [34, 16],
+      ])
+        header.setUint16(at, value, true);
+      const pieces = [header];
+      for (const q of all) {
+        const z = render(q);
+        pieces.push(
+          new Blob([
+            Int16Array.from(z, (x) =>
+              Math.round(Math.max(-1, Math.min(1, x)) * 32767),
+            ),
+          ]),
+        );
+      }
+      return new Blob(pieces, { type: "audio/wav" });
+    }
     return transfer("export", async (action) => {
       let offset = 0,
         manifest = [];
